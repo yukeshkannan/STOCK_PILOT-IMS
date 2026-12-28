@@ -6,7 +6,11 @@ const DB_DIALECT = process.env.DB_DIALECT || 'mysql';
 const DB_HOST = process.env.DB_HOST || 'localhost';
 const DB_PORT = process.env.DB_PORT || 3306;
 const DB_USER = process.env.DB_USER || 'root';
-const DB_PASSWORD = process.env.DB_PASSWORD || process.env.DB_ROOT_PASSWORD || 'rootpassword';
+const DB_PASSWORD = process.env.DB_PASSWORD || process.env.DB_ROOT_PASSWORD;
+if (!DB_PASSWORD) {
+  console.error('❌ DB_PASSWORD (or DB_ROOT_PASSWORD) must be set in .env.');
+  process.exit(1);
+}
 
 const sequelize = new Sequelize('auth_db', DB_USER, DB_PASSWORD, {
   host: DB_HOST,
@@ -21,7 +25,10 @@ async function run() {
     console.log('✅ Connected to auth_db');
 
     const email = (process.env.SUPERADMIN_EMAIL || 'superadmin@stockpilot.io').toLowerCase().trim();
-    const password = process.env.SUPERADMIN_PASSWORD || 'adminpassword123';
+    const password = process.env.SUPERADMIN_PASSWORD;
+    if (!password || password.length < 12) {
+      throw new Error('SUPERADMIN_PASSWORD must be set in .env (min 12 characters).');
+    }
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
 

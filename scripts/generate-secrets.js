@@ -28,6 +28,7 @@ function generateSecurePassword(length = 16) {
 
 const jwtSecret = generateSecureKey(32); // 64-char hex string
 const jwtRefreshSecret = generateSecureKey(32);
+const internalGatewaySecret = generateSecureKey(32);
 const sessionSecret = generateSecureKey(32);
 const superadminPassword = generateSecurePassword(18);
 const dbPassword = generateSecurePassword(16);
@@ -39,6 +40,7 @@ console.log('================================================================\n'
 console.log('Generated Cryptographically Strong Production Credentials:\n');
 console.log(`JWT_SECRET=${jwtSecret}`);
 console.log(`JWT_REFRESH_SECRET=${jwtRefreshSecret}`);
+console.log(`INTERNAL_GATEWAY_SECRET=${internalGatewaySecret}`);
 console.log(`SESSION_SECRET=${sessionSecret}`);
 console.log(`SUPERADMIN_PASSWORD=${superadminPassword}`);
 console.log(`DB_PASSWORD=${dbPassword}\n`);
@@ -64,8 +66,15 @@ if (shouldApply) {
       envContent += `\nJWT_REFRESH_SECRET=${jwtRefreshSecret}`;
     }
 
+    // Replace or append INTERNAL_GATEWAY_SECRET
+    if (envContent.includes('INTERNAL_GATEWAY_SECRET=')) {
+      envContent = envContent.replace(/^INTERNAL_GATEWAY_SECRET=.*$/m, `INTERNAL_GATEWAY_SECRET=${internalGatewaySecret}`);
+    } else {
+      envContent += `\nINTERNAL_GATEWAY_SECRET=${internalGatewaySecret}`;
+    }
+
     fs.writeFileSync(envPath, envContent, 'utf8');
-    console.log(`✅ Successfully updated ${envPath} with new cryptographic JWT secrets!`);
+    console.log(`✅ Successfully updated ${envPath} with new cryptographic JWT & gateway secrets!`);
   } catch (err) {
     console.error(`❌ Failed to update .env: ${err.message}`);
   }

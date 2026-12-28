@@ -6,7 +6,12 @@
 set -e
 
 DOMAIN="${1:-stockpilot-ims.duckdns.org}"
-EMAIL="${2:-yukeshyukesh785@gmail.com}"
+EMAIL="${2:-${SSL_EMAIL:-}}"
+
+if [ -z "$EMAIL" ]; then
+  echo "Usage: sudo bash scripts/setup-ssl.sh <domain_name> <email>"
+  exit 1
+fi
 
 # Strip protocol and slashes if user passed full URL
 DOMAIN="${DOMAIN#http://}"

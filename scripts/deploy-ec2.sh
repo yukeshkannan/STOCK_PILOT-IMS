@@ -28,22 +28,33 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plug
 
 sudo usermod -aG docker $USER
 
-# 3. Create .env if not exists
+# 3. Create .env with cryptographically generated secrets if not exists
 if [ ! -f .env ]; then
-  echo "⚙️ Creating production .env file..."
-  cat <<EOT >> .env
+  echo "⚙️ Generating production .env file with random secrets..."
+  DB_ROOT_PW="$(openssl rand -hex 16)"
+  RMQ_PW="$(openssl rand -hex 16)"
+  REDIS_PW="$(openssl rand -hex 16)"
+  ADMIN_PW="$(openssl rand -base64 18 | tr -d '/+=')"
+  cat <<EOT > .env
 PORT=5000
 NODE_ENV=production
-DB_ROOT_PASSWORD=rootpassword
-JWT_SECRET=stockpilot_jwt_prod_secret_key_2026
-JWT_REFRESH_SECRET=stockpilot_jwt_refresh_prod_secret_key_2026
+DB_ROOT_PASSWORD=${DB_ROOT_PW}
+DB_PASSWORD=${DB_ROOT_PW}
+RABBITMQ_USER=stockpilot_mq
+RABBITMQ_PASS=${RMQ_PW}
+REDIS_PASSWORD=${REDIS_PW}
+JWT_SECRET=$(openssl rand -hex 32)
+JWT_REFRESH_SECRET=$(openssl rand -hex 32)
+INTERNAL_GATEWAY_SECRET=$(openssl rand -hex 32)
 
-# Super Admin Credentials (Configurable)
+# Super Admin Credentials (Rotate after first login)
 SUPERADMIN_EMAIL=superadmin@stockpilot.io
-SUPERADMIN_PASSWORD=adminpassword123
+SUPERADMIN_PASSWORD=${ADMIN_PW}
 SUPERADMIN_FIRST_NAME=Super
 SUPERADMIN_LAST_NAME=Admin
 EOT
+  chmod 600 .env
+  echo "  ✓ Generated .env (chmod 600). Save SUPERADMIN_PASSWORD from .env securely."
 fi
 
 # 4. Build and run backend microservices

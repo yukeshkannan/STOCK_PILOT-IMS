@@ -11,27 +11,40 @@ echo "=========================================================="
 echo "🚀 StockPilot SaaS — Clean Production Initialization"
 echo "=========================================================="
 
+# Load DB_PASSWORD & SUPERADMIN_EMAIL from .env (never use hardcoded passwords)
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  source "$ROOT_DIR/.env"
+  set +a
+fi
+
+DB_PASS="${DB_PASSWORD:-${DB_ROOT_PASSWORD:-}}"
+if [ -z "$DB_PASS" ]; then
+  echo "❌ ERROR: DB_PASSWORD or DB_ROOT_PASSWORD must be set in .env"
+  exit 1
+fi
+
 # 1. Configure MySQL users & databases via local root socket
 echo "[1/4] Configuring MySQL root & 127.0.0.1 permissions..."
-sudo mysql << 'SQLEOF'
-ALTER USER 'root'@'localhost' IDENTIFIED BY 'rootpassword';
-CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED BY 'rootpassword';
-ALTER USER 'root'@'127.0.0.1' IDENTIFIED BY 'rootpassword';
+sudo mysql << SQLEOF
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_PASS}';
+CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';
+ALTER USER 'root'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'localhost' WITH GRANT OPTION;
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION;
 
-CREATE DATABASE IF NOT EXISTS `auth_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `tenant_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `product_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `inventory_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `warehouse_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `purchase_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `sales_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `finance_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE DATABASE IF NOT EXISTS `notification_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`auth_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`tenant_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`product_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`inventory_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`warehouse_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`purchase_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`sales_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`finance_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`notification_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 FLUSH PRIVILEGES;
 SQLEOF
-echo "  ✓ MySQL root & 127.0.0.1 authorized with rootpassword."
+echo "  ✓ MySQL root & 127.0.0.1 authorized using .env password."
 echo "  ✓ All 9 microservice databases created."
 
 # 2. Run Pure Production Database Initialization (Option A)
@@ -80,8 +93,7 @@ done
 echo "----------------------------------------------------------"
 if [ "$ALL_HEALTHY" = true ]; then
     echo "🎉 PURE PRODUCTION ENVIRONMENT IS LIVE & 100% HEALTHY!"
-    echo "✨ Super Admin Login: http://54.163.30.152/admin/login"
-    echo "✨ Email: superadmin@stockpilot.io | Password: adminpassword123"
+    echo "✨ Super Admin Login: /admin/login (using SUPERADMIN_EMAIL & SUPERADMIN_PASSWORD from .env)"
 else
     echo "⚠️ Check 'pm2 logs --err --lines 20 --nostream'."
 fi

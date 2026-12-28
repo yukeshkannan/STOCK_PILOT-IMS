@@ -7,7 +7,7 @@ services:
     container_name: stockpilot-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set in .env}
     ports:
       - "3306:3306"
     volumes:
@@ -84,14 +84,14 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - TENANT_SERVICE_URL=http://tenant-service:5002
       - WAREHOUSE_SERVICE_URL=http://warehouse-service:5005
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_super_secret_jwt_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_refresh_secret_key_2026}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set in .env}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set in .env}
       - SUPERADMIN_EMAIL=${SUPERADMIN_EMAIL:-superadmin@stockpilot.io}
-      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD:-adminpassword123}
+      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD must be set in .env}
       - SUPERADMIN_FIRST_NAME=${SUPERADMIN_FIRST_NAME:-Super}
       - SUPERADMIN_LAST_NAME=${SUPERADMIN_LAST_NAME:-Admin}
     depends_on:
@@ -115,7 +115,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - AUTH_SERVICE_URL=http://auth-service:5001
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
     depends_on:
@@ -140,7 +140,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
     depends_on:
@@ -164,7 +164,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
     depends_on:
@@ -188,7 +188,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
@@ -214,7 +214,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
@@ -240,11 +240,11 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
       - BREVO_API_KEY=${BREVO_API_KEY}
-      - BREVO_SENDER_EMAIL=${BREVO_SENDER_EMAIL:-yukesh785.in@gmail.com}
+      - BREVO_SENDER_EMAIL=${BREVO_SENDER_EMAIL:-orders@yourdomain.com}
       - BREVO_SENDER_NAME=${BREVO_SENDER_NAME:-StockPilot Orders}
     depends_on:
       - mysql
@@ -268,7 +268,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
     depends_on:
@@ -292,7 +292,7 @@ services:
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=rootpassword
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - PURCHASE_SERVICE_URL=http://purchase-service:5006
       - SALES_SERVICE_URL=http://sales-service:5007

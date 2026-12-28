@@ -36,10 +36,10 @@ export const openRazorpayCheckout = async ({
     throw new Error('Could not connect to Razorpay Gateway SDK. Please check your internet connection.');
   }
 
-  let razorpayKey = (key || localStorage.getItem('stockpilot_rzp_key') || '').trim();
-  if (!razorpayKey || razorpayKey === 'rzp_test_51b7Z0wZ4N3F8C') {
-    razorpayKey = 'rzp_test_TZszoYWU51JmHM';
-    localStorage.setItem('stockpilot_rzp_key', razorpayKey);
+  const envKey = (import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim();
+  const razorpayKey = (key || envKey || localStorage.getItem('stockpilot_rzp_key') || '').trim();
+  if (!razorpayKey) {
+    throw new Error('Razorpay payment key is not configured. Set VITE_RAZORPAY_KEY_ID in your environment.');
   }
 
   const rawAmount = parseFloat(amount) || 0;

@@ -15,9 +15,14 @@ const PORT = (assignedPort && String(assignedPort) !== "5000") ? assignedPort : 
 async function ensureSuperAdmin() {
   try {
     const email = (process.env.SUPERADMIN_EMAIL || 'superadmin@stockpilot.io').toLowerCase().trim();
-    const password = process.env.SUPERADMIN_PASSWORD || 'adminpassword123';
+    const password = process.env.SUPERADMIN_PASSWORD;
     const firstName = process.env.SUPERADMIN_FIRST_NAME || 'Super';
     const lastName = process.env.SUPERADMIN_LAST_NAME || 'Admin';
+
+    if (!password) {
+      console.warn('⚠️ SUPERADMIN_PASSWORD is not set; skipping automatic Super Admin provisioning.');
+      return;
+    }
 
     let superAdmin = await User.findOne({
       where: {

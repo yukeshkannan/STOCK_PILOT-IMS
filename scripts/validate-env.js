@@ -39,16 +39,22 @@ const CHECKS = [
   {
     key: 'JWT_SECRET',
     required: true,
-    validate: (val) => Boolean(val && val.length >= 32 && !val.includes('stockpilot_super_secret_jwt_key_2026')),
+    validate: (val) => Boolean(val && val.length >= 32 && !val.includes('stockpilot_super_secret_jwt_key_2026') && !val.includes('stockpilot_jwt_prod_secret_key_2026')),
     warnOnDefault: 'stockpilot_super_secret_jwt_key_2026',
     tip: 'Should be a cryptographically random string (e.g. openssl rand -hex 32)'
   },
   {
     key: 'JWT_REFRESH_SECRET',
     required: true,
-    validate: (val) => Boolean(val && val.length >= 32 && !val.includes('stockpilot_refresh_secret_key_2026')),
+    validate: (val) => Boolean(val && val.length >= 32 && !val.includes('stockpilot_refresh_secret_key_2026') && !val.includes('stockpilot_jwt_refresh_prod_secret_key_2026')),
     warnOnDefault: 'stockpilot_refresh_secret_key_2026',
     tip: 'Should be distinct from JWT_SECRET'
+  },
+  {
+    key: 'INTERNAL_GATEWAY_SECRET',
+    required: isProduction,
+    validate: (val) => Boolean(val && val.length >= 32),
+    tip: 'Shared secret between API Gateway and downstream services to block spoofed x-* headers'
   },
   {
     key: 'DB_DIALECT',
@@ -62,6 +68,13 @@ const CHECKS = [
     validate: (val) => Boolean(val && val !== '12345' && val !== 'rootpassword'),
     warnOnDefault: '12345',
     tip: 'Use a strong non-default database password in production'
+  },
+  {
+    key: 'SUPERADMIN_PASSWORD',
+    required: false,
+    validate: (val) => Boolean(val && val.length >= 12 && val !== 'adminpassword123' && val !== 'password123'),
+    warnOnDefault: 'adminpassword123',
+    tip: 'Use a strong unique Super Admin password (min 12 chars)'
   },
   {
     key: 'BREVO_API_KEY',

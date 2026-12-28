@@ -96,10 +96,15 @@ To prevent database bottlenecking during flash sales or heavy inventory adjustme
 | `PORT` | API Gateway Port | `5000` |
 | `JWT_SECRET` | Primary JWT signing secret (256-bit) | `3f9a7c8... (64 hex characters)` |
 | `JWT_REFRESH_SECRET`| Refresh token signing secret (256-bit) | `8e2b1d0... (64 hex characters)` |
+| `INTERNAL_GATEWAY_SECRET` | Shared secret between API Gateway and microservices | `9c4e1a2... (64 hex characters)` |
 | `DB_HOST` | MySQL hostname | `mysql` (Docker container name) or AWS RDS endpoint |
 | `DB_PORT` | MySQL port | `3306` |
 | `DB_USER` | MySQL username | `root` or dedicated app user |
-| `DB_PASSWORD` | MySQL password | *[Strong Secret]* |
+| `DB_ROOT_PASSWORD` / `DB_PASSWORD` | Strong MySQL passwords (required in prod) | *[Strong Secret]* |
+| `RABBITMQ_USER` / `RABBITMQ_PASS` | Dedicated RabbitMQ credentials (no `guest:guest` in prod) | *[Strong Secret]* |
+| `REDIS_PASSWORD` | Redis `--requirepass` auth secret | *[Strong Secret]* |
+| `VITE_RAZORPAY_KEY_ID` | Frontend Razorpay publishable key ID (Vercel env) | `rzp_test_...` / `rzp_live_...` |
+| `VITE_DEMO_MODE` | Force frontend Sandbox Mode (`true` skips `/health` probe) | `false` or `true` |
 | `DB_POOL_MAX` | Global override for DB connection pool max | `25` (optional) |
 | `DB_POOL_MIN` | Global override for DB connection pool min | `5` (optional) |
 | `RABBITMQ_URL` | AMQP connection string | `amqp://user:pass@rabbitmq:5672` or CloudAMQP URI |

@@ -57,17 +57,18 @@ Auth Service verifies credentials (comparing Bcrypt hash) and returns signed JSO
 }
 ```
 
-### Step 3: Gateway Context Injection
-The API Gateway decodes verified tokens and maps them into trusted HTTP headers forwarded downstream:
+### Step 3: Gateway Context Injection & Spoofing Protection
+The API Gateway first **strips any client-supplied identity/privilege headers** (`x-user-id`, `x-tenant-id`, `x-user-role`, `x-is-super-admin`, `x-is-developer`, `x-user-permissions`, `x-internal-gateway-secret`, etc.) on every inbound request. After verifying the Bearer JWT signature, it injects verified context headers forwarded downstream:
 - `x-tenant-id`: Target company tenant identifier (`12`)
 - `x-user-id`: Authenticated user ID (`104`)
 - `x-user-role`: User role (`ADMIN`)
 - `x-company-code`: Organization slug (`ABC001`)
 - `x-user-permissions`: Serialized JSON array of permissions
 - `x-is-super-admin`: `'true'` or `'false'`
+- `x-internal-gateway-secret`: Shared secret verified via `crypto.timingSafeEqual` by `services/common/src/middleware/auth.js` so spoofed headers bypassing the gateway are rejected.
 
 > [!IMPORTANT]
-> Downstream microservices NEVER trust `req.body.tenant_id` or query parameters sent by the client. The tenant scope is strictly extracted from `req.headers['x-tenant-id']` injected by the gateway.
+> Downstream microservices NEVER trust `req.body.tenant_id` or client-supplied `x-*` headers. Production startup fails fast (`validateProductionSecrets`) if `JWT_SECRET`, `DB_PASSWORD`, or `INTERNAL_GATEWAY_SECRET` are missing, weak, or match known defaults. All internal infrastructure and microservice ports remain private inside the Docker bridge network.
 
 ---
 

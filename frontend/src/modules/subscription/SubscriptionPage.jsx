@@ -164,10 +164,10 @@ export default function SubscriptionPage() {
 
     const amountToPay = billingCycle === 'monthly' ? plan.priceMonthly : plan.priceYearly;
 
-    let rzpKey = (localStorage.getItem('stockpilot_rzp_key') || '').trim();
-    if (!rzpKey || rzpKey === 'rzp_test_51b7Z0wZ4N3F8C') {
-      rzpKey = 'rzp_test_TZszoYWU51JmHM';
-      localStorage.setItem('stockpilot_rzp_key', rzpKey);
+    const rzpKey = (import.meta.env.VITE_RAZORPAY_KEY_ID || localStorage.getItem('stockpilot_rzp_key') || '').trim();
+    if (!rzpKey) {
+      toast.error('Razorpay key is not configured. Set VITE_RAZORPAY_KEY_ID in environment settings.');
+      return;
     }
 
     setLoadingPlanId(plan.id);

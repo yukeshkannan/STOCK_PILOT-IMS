@@ -65,7 +65,10 @@ async function initializeProductionDatabase() {
 
   console.log('\n[2/3] Provisioning Platform Super Admin Account...');
   const adminEmail = (process.env.SUPERADMIN_EMAIL || 'superadmin@stockpilot.io').toLowerCase().trim();
-  const adminPassword = process.env.SUPERADMIN_PASSWORD || 'adminpassword123';
+  const adminPassword = process.env.SUPERADMIN_PASSWORD;
+  if (!adminPassword || adminPassword.length < 12) {
+    throw new Error('SUPERADMIN_PASSWORD must be set in .env (min 12 characters) before initializing production DB.');
+  }
   const salt = await bcrypt.genSalt(10);
   const passwordHash = await bcrypt.hash(adminPassword, salt);
 

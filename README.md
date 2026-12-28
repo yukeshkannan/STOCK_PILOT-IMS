@@ -61,16 +61,10 @@ StockPilot is a production-ready, microservices-based SaaS platform designed for
 
 ---
 
-## 🔑 Demo Login Credentials
+## 🔑 Demo Access & Credentials
 
-| Role / Organization | Company Code | Email | Password |
-| :--- | :--- | :--- | :--- |
-| **Platform Super Admin** | `PLATFORM` | `superadmin@stockpilot.io` | `adminpassword123` |
-| **ABC Electronics (Admin)** | `ABC001` | `admin@abc.com` | `password123` |
-| **ABC Electronics (Manager)**| `ABC001` | `manager@abc.com` | `password123` |
-| **ABC Electronics (Staff)**  | `ABC001` | `staff@abc.com` | `password123` |
-| **Sri Lakshmi Traders**      | `SLT002` | `admin@lakshmi.com` | `password123` |
-| **Kumar Distributors**       | `KUM003` | `admin@kumar.com` | `password123` |
+- **Hosted Sandbox Mode (No Signup Required)**: Open the deployed web app and click **Explore Demo Workspace** on the landing page (or switch between **Admin**, **Branch Manager**, and **POS Cashier** on `/login`).
+- **Self-Hosted Instances**: Configure `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, and `INTERNAL_GATEWAY_SECRET` in your local `.env` (generate strong random values via `node scripts/generate-secrets.js --apply`). Default passwords are never committed to source control.
 
 ---
 

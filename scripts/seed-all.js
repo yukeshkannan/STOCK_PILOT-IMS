@@ -37,8 +37,14 @@ async function seedDatabase() {
   await initDatabase(notificationModels.sequelize, 'notification_db');
 
   const salt = await bcrypt.genSalt(10);
-  const commonPasswordHash = await bcrypt.hash('password123', salt);
-  const superAdminPasswordHash = await bcrypt.hash('adminpassword123', salt);
+  const crypto = require('crypto');
+  const demoSeedPass = process.env.SEED_DEMO_PASSWORD || crypto.randomBytes(12).toString('hex');
+  const adminSeedPass = process.env.SUPERADMIN_PASSWORD || crypto.randomBytes(14).toString('hex');
+  const commonPasswordHash = await bcrypt.hash(demoSeedPass, salt);
+  const superAdminPasswordHash = await bcrypt.hash(adminSeedPass, salt);
+  if (!process.env.SUPERADMIN_PASSWORD) {
+    console.log('ℹ️ Generated random SUPERADMIN_PASSWORD for local seed (set SUPERADMIN_PASSWORD in .env for a fixed value).');
+  }
 
   // 2. Seed Super Admin
   await authModels.User.findOrCreate({
@@ -507,11 +513,11 @@ async function seedDatabase() {
 
   console.log('\n✨ Database seeding completed successfully for all 9 microservices!');
   console.log('\n-----------------------------------------------------------');
-  console.log('🔑 Quick Login Credentials:');
-  console.log('1. Super Admin:  Company: PLATFORM | Email: superadmin@stockpilot.io | Pass: adminpassword123');
-  console.log('2. ABC Electronics: Company: ABC001 | Email: admin@abc.com | Pass: password123');
-  console.log('3. Sri Lakshmi:     Company: SLT002 | Email: admin@lakshmi.com | Pass: password123');
-  console.log('4. Kumar Distrib.:  Company: KUM003 | Email: admin@kumar.com | Pass: password123');
+  console.log('🔑 Seeded Accounts (passwords sourced from .env or generated randomly):');
+  console.log(`1. Super Admin:     Company: PLATFORM | Email: superadmin@stockpilot.io | Pass: ${process.env.SUPERADMIN_PASSWORD ? '[from .env]' : adminSeedPass}`);
+  console.log(`2. ABC Electronics: Company: ABC001   | Email: admin@abc.com | Pass: ${process.env.SEED_DEMO_PASSWORD ? '[from .env]' : demoSeedPass}`);
+  console.log(`3. Sri Lakshmi:     Company: SLT002   | Email: admin@lakshmi.com | Pass: ${process.env.SEED_DEMO_PASSWORD ? '[from .env]' : demoSeedPass}`);
+  console.log(`4. Kumar Distrib.:  Company: KUM003   | Email: admin@kumar.com | Pass: ${process.env.SEED_DEMO_PASSWORD ? '[from .env]' : demoSeedPass}`);
   console.log('-----------------------------------------------------------\n');
 }
 

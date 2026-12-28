@@ -8,7 +8,7 @@ const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 class EmailService {
   constructor() {
     this.apiKey = process.env.BREVO_API_KEY;
-    this.senderEmail = process.env.BREVO_SENDER_EMAIL || 'yukesh785.in@gmail.com';
+    this.senderEmail = process.env.BREVO_SENDER_EMAIL || 'orders@yourdomain.com';
     this.senderName = process.env.BREVO_SENDER_NAME || 'StockPilot Store';
   }
 

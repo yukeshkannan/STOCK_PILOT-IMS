@@ -71,11 +71,14 @@ function createDbConnection(dbName, options = {}) {
   const isMysql = process.env.DB_DIALECT === 'mysql' || Boolean(process.env.DB_HOST);
 
   if (isMysql) {
+    if (!process.env.DB_PASSWORD) {
+      throw new Error('FATAL: DB_PASSWORD environment variable must be set when using MySQL.');
+    }
     const poolConfig = resolvePoolConfig(dbName);
     return new Sequelize(
       dbName,
       process.env.DB_USER || 'root',
-      process.env.DB_PASSWORD || 'rootpassword',
+      process.env.DB_PASSWORD,
       {
         host: resolveDbHost(),
         port: process.env.DB_PORT || 3306,
@@ -161,7 +164,7 @@ async function waitForMysqlConnection(dbName, maxRetries = 10, delayMs = 2000) {
         host: resolveDbHost(),
         port: process.env.DB_PORT || 3306,
         user: process.env.DB_USER || 'root',
-        password: process.env.DB_PASSWORD || 'rootpassword',
+        password: process.env.DB_PASSWORD,
         connectTimeout: 6000
       });
 

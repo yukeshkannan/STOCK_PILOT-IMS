@@ -1,40 +1,37 @@
 services:
-  # Infrastructure: MySQL Database
+  # Infrastructure: MySQL Database (Internal Docker Network Only)
   mysql:
     image: mysql:8.0
     container_name: stockpilot-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
-    ports:
-      - "3306:3306"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set in .env}
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
       - stockpilot-network
 
-  # Infrastructure: RabbitMQ Message Broker
+  # Infrastructure: RabbitMQ Message Broker (Internal Docker Network Only)
   rabbitmq:
     image: rabbitmq:3-management
     container_name: stockpilot-rabbitmq
     restart: always
-    ports:
-      - "5672:5672"
-      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?RABBITMQ_PASS must be set in .env}
     networks:
       - stockpilot-network
 
-  # Infrastructure: Redis Cache
+  # Infrastructure: Redis Cache (Internal Docker Network Only, Auth Required)
   redis:
     image: redis:7-alpine
     container_name: stockpilot-redis
     restart: always
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"]
     networks:
       - stockpilot-network
 
-  # API Gateway
+  # API Gateway (Bound to localhost only; exposed publicly via Nginx reverse proxy)
   api-gateway:
     build:
       context: .
@@ -42,11 +39,14 @@ services:
     container_name: stockpilot-api-gateway
     restart: always
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
+      - NODE_ENV=production
       - PORT=5000
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set in .env}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set in .env}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET:?INTERNAL_GATEWAY_SECRET must be set in .env}
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
       - AUTH_SERVICE_URL=http://auth-service:5001
       - TENANT_SERVICE_URL=http://tenant-service:5002
       - PRODUCT_SERVICE_URL=http://product-service:5003
@@ -71,30 +71,31 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 1: Auth Service
+  # Microservice 1: Auth Service (Internal Only)
   auth-service:
     build:
       context: .
       dockerfile: services/auth-service/Dockerfile
     container_name: stockpilot-auth-service
     restart: always
-    ports:
-      - "5001:5001"
     environment:
+      - NODE_ENV=production
       - PORT=5001
       - DB_NAME=auth_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - TENANT_SERVICE_URL=http://tenant-service:5002
       - WAREHOUSE_SERVICE_URL=http://warehouse-service:5005
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
       - SUPERADMIN_EMAIL=${SUPERADMIN_EMAIL:-superadmin@stockpilot.io}
-      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD:-adminpassword123}
+      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD must be set in .env}
       - SUPERADMIN_FIRST_NAME=${SUPERADMIN_FIRST_NAME:-Super}
       - SUPERADMIN_LAST_NAME=${SUPERADMIN_LAST_NAME:-Admin}
     depends_on:
@@ -103,109 +104,112 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 2: Tenant & User Service
+  # Microservice 2: Tenant & User Service (Internal Only)
   tenant-service:
     build:
       context: .
       dockerfile: services/tenant-service/Dockerfile
     container_name: stockpilot-tenant-service
     restart: always
-    ports:
-      - "5002:5002"
     environment:
+      - NODE_ENV=production
       - PORT=5002
       - DB_NAME=tenant_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - AUTH_SERVICE_URL=http://auth-service:5001
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
     networks:
       - stockpilot-network
 
-
-  # Microservice 3: Product Service
+  # Microservice 3: Product Service (Internal Only)
   product-service:
     build:
       context: .
       dockerfile: services/product-service/Dockerfile
     container_name: stockpilot-product-service
     restart: always
-    ports:
-      - "5003:5003"
     environment:
+      - NODE_ENV=production
       - PORT=5003
       - DB_NAME=product_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
     networks:
       - stockpilot-network
 
-  # Microservice 4: Inventory Service
+  # Microservice 4: Inventory Service (Internal Only)
   inventory-service:
     build:
       context: .
       dockerfile: services/inventory-service/Dockerfile
     container_name: stockpilot-inventory-service
     restart: always
-    ports:
-      - "5004:5004"
     environment:
+      - NODE_ENV=production
       - PORT=5004
       - DB_NAME=inventory_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
     networks:
       - stockpilot-network
 
-  # Microservice 5: Warehouse Service
+  # Microservice 5: Warehouse Service (Internal Only)
   warehouse-service:
     build:
       context: .
       dockerfile: services/warehouse-service/Dockerfile
     container_name: stockpilot-warehouse-service
     restart: always
-    ports:
-      - "5005:5005"
     environment:
+      - NODE_ENV=production
       - PORT=5005
       - DB_NAME=warehouse_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
@@ -213,28 +217,29 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 6: Purchase Service
+  # Microservice 6: Purchase Service (Internal Only)
   purchase-service:
     build:
       context: .
       dockerfile: services/purchase-service/Dockerfile
     container_name: stockpilot-purchase-service
     restart: always
-    ports:
-      - "5006:5006"
     environment:
+      - NODE_ENV=production
       - PORT=5006
       - DB_NAME=purchase_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
@@ -242,30 +247,31 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 7: Sales Service
+  # Microservice 7: Sales Service (Internal Only)
   sales-service:
     build:
       context: .
       dockerfile: services/sales-service/Dockerfile
     container_name: stockpilot-sales-service
     restart: always
-    ports:
-      - "5007:5007"
     environment:
+      - NODE_ENV=production
       - PORT=5007
       - DB_NAME=sales_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
-      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
-      - BREVO_API_KEY=${BREVO_API_KEY}
-      - BREVO_SENDER_EMAIL=${BREVO_SENDER_EMAIL:-yukesh785.in@gmail.com}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
+      - BREVO_API_KEY=${BREVO_API_KEY:-}
+      - BREVO_SENDER_EMAIL=${BREVO_SENDER_EMAIL:-orders@yourdomain.com}
       - BREVO_SENDER_NAME=${BREVO_SENDER_NAME:-StockPilot Orders}
     depends_on:
       - mysql
@@ -274,53 +280,55 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 8: Finance Service
+  # Microservice 8: Finance Service (Internal Only)
   finance-service:
     build:
       context: .
       dockerfile: services/finance-service/Dockerfile
     container_name: stockpilot-finance-service
     restart: always
-    ports:
-      - "5008:5008"
     environment:
+      - NODE_ENV=production
       - PORT=5008
       - DB_NAME=finance_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
       - NOTIFICATION_SERVICE_URL=http://notification-service:5009
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       - mysql
       - rabbitmq
     networks:
       - stockpilot-network
 
-  # Microservice 9: Notification Service
+  # Microservice 9: Notification Service (Internal Only)
   notification-service:
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile
     container_name: stockpilot-notification-service
     restart: always
-    ports:
-      - "5009:5009"
     environment:
+      - NODE_ENV=production
       - PORT=5009
       - DB_NAME=notification_db
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-stockpilot_jwt_refresh_prod_secret_key_2026}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
       - INVENTORY_SERVICE_URL=http://inventory-service:5004
       - PURCHASE_SERVICE_URL=http://purchase-service:5006
       - SALES_SERVICE_URL=http://sales-service:5007
@@ -336,31 +344,32 @@ services:
     networks:
       - stockpilot-network
 
-  # Microservice 10: AI Service
+  # Microservice 10: AI Service (Internal Only)
   ai-service:
     build:
       context: .
       dockerfile: services/ai-service/Dockerfile
     container_name: stockpilot-ai-service
     restart: always
-    ports:
-      - "5010:5010"
     environment:
+      - NODE_ENV=production
       - PORT=5010
       - DB_DIALECT=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_USER=root
-      - DB_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
-      - JWT_SECRET=${JWT_SECRET:-stockpilot_jwt_prod_secret_key_2026}
-      - GROQ_API_KEY=${GROQ_API_KEY}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - DB_PASSWORD=${DB_ROOT_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
     depends_on:
       - mysql
     networks:
       - stockpilot-network
 
-  # Frontend SPA
+  # Frontend SPA (Bound to localhost only; exposed via Nginx)
   frontend:
     build:
       context: ./frontend
@@ -368,7 +377,7 @@ services:
     container_name: stockpilot-frontend
     restart: always
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api-gateway
     networks:
