@@ -3,6 +3,8 @@ import { useDispatch } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { setCredentials } from '../../app/authSlice';
 import api from '../../services/api';
+import { SANDBOX_EVENT, getSandboxState, enterDemoMode } from '../../demo/demoConfig';
+import { getDemoDb } from '../../demo/demoStorage';
 import { Mail, Lock, LogIn, ShieldAlert, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
@@ -15,12 +17,26 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [sandbox, setSandbox] = useState(() => getSandboxState());
 
   useEffect(() => {
     if (location.state?.email) {
       setEmail(location.state.email);
     }
   }, [location.state]);
+
+  useEffect(() => {
+    const sync = () => setSandbox(getSandboxState());
+    window.addEventListener(SANDBOX_EVENT, sync);
+    return () => window.removeEventListener(SANDBOX_EVENT, sync);
+  }, []);
+
+  const handleEnterDemo = (role = 'ADMIN') => {
+    const db = getDemoDb();
+    const { user: demoUser, tokens, landingRoute } = enterDemoMode(role, db.settings);
+    dispatch(setCredentials({ user: demoUser, tokens }));
+    navigate(landingRoute);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -62,9 +78,30 @@ export default function LoginPage() {
       <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--text-primary)' }}>
         Welcome back
       </h2>
-      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: sandbox.reason === 'offline' || sandbox.reason === 'forced' ? '0.85rem' : '1.5rem' }}>
         Sign in to your StockPilot business account
       </p>
+
+      {(sandbox.reason === 'offline' || sandbox.reason === 'forced') && (
+        <div
+          style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: 'var(--radius-md)',
+            padding: '0.65rem 0.85rem',
+            color: '#475569',
+            fontSize: '0.8rem',
+            lineHeight: 1.45,
+            marginBottom: '1.25rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          }}
+        >
+          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#b45309', flexShrink: 0 }} />
+          <span>Live server is offline. Open the demo workspace below or sign in to explore sample data locally.</span>
+        </div>
+      )}
 
       {error && (
         <div
@@ -198,7 +235,68 @@ export default function LoginPage() {
         </Link>
       </form>
 
-      <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+      <div
+        style={{
+          marginTop: '1.35rem',
+          paddingTop: '1.25rem',
+          borderTop: '1px solid var(--border-color, #e2e8f0)'
+        }}
+      >
+        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748b', textAlign: 'center', marginBottom: '0.65rem' }}>
+          Preview without an account
+        </div>
+        <button
+          type="button"
+          onClick={() => handleEnterDemo('ADMIN')}
+          className="btn btn-secondary"
+          style={{
+            width: '100%',
+            padding: '0.68rem',
+            borderColor: '#cbd5e1',
+            color: '#0f172a',
+            fontWeight: 600
+          }}
+        >
+          Open Demo Workspace
+        </button>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '0.6rem',
+            marginTop: '0.65rem',
+            fontSize: '0.76rem',
+            color: '#64748b'
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => handleEnterDemo('ADMIN')}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+          >
+            Admin
+          </button>
+          <span style={{ color: '#cbd5e1' }}>·</span>
+          <button
+            type="button"
+            onClick={() => handleEnterDemo('MANAGER')}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+          >
+            Branch Manager
+          </button>
+          <span style={{ color: '#cbd5e1' }}>·</span>
+          <button
+            type="button"
+            onClick={() => handleEnterDemo('STAFF')}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+          >
+            POS Cashier
+          </button>
+        </div>
+      </div>
+
+      <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
         Register a new business?{' '}
         <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 700 }}>
           Create Company Account →

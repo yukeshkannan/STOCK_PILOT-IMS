@@ -3,6 +3,7 @@ import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
+import SandboxBanner from '../components/SandboxBanner';
 import CopilotDrawer from '../components/copilot/CopilotDrawer';
 
 export default function TenantLayout() {
@@ -28,6 +29,7 @@ export default function TenantLayout() {
     <div className={`app-container ${isStoreBuilder ? 'is-store-builder-route' : ''}`}>
       <Sidebar isOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
       <div className="main-content">
+        <SandboxBanner />
         <Navbar onMenuToggle={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
         <main className="page-body">
           <Outlet />

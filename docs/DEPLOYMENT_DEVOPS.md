@@ -188,3 +188,9 @@ To host the React SPA frontend on Vercel while running microservices on AWS EC2:
    }
    ```
 
+### Optional: Interactive Sandbox Mode (AWS Offline Fallback)
+When the AWS EC2 backend is stopped (for example, to avoid idle cloud costs on a portfolio deployment), the frontend remains fully interactive using a local `localStorage`-backed Axios adapter (`frontend/src/demo/`):
+- **Auto-Fallback (Default)**: On load, the app sends a `2.5s` health check to `/health` (cached for 5 minutes in `sessionStorage`). If the backend is unreachable, returns `502`/`503`/`504`, or times out, API traffic automatically routes to realistic local sample data (`Kaveri Retail Group`, company code `KAVERI`).
+- **Explicit Demo Mode (Zero Network Delay)**: Set `VITE_DEMO_MODE=true` in the Vercel project environment variables and redeploy. The app skips `/health` probes and loads instantaneously in Sandbox Mode with zero failed network requests.
+- **Returning to Live Backend**: Unset `VITE_DEMO_MODE` (or set it to `false`), start the EC2 server, and click **Retry server** in the top sandbox bar.
+

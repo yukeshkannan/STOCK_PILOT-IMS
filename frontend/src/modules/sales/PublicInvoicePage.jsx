@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   Printer,
   Download,
@@ -16,8 +16,6 @@ export default function PublicInvoicePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const API_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : '';
-
   useEffect(() => {
     const fetchPublicInvoice = async () => {
       if (!invoiceNumber || invoiceNumber === 'undefined' || invoiceNumber === 'null') {
@@ -28,10 +26,10 @@ export default function PublicInvoicePage() {
       try {
         setLoading(true);
         setError(null);
-        const res = await axios.get(`${API_BASE}/api/v1/sales/public/invoice/${encodeURIComponent(invoiceNumber)}`);
-        setSale(res.data?.data || res.data);
+        const res = await api.get(`/sales/public/invoice/${encodeURIComponent(invoiceNumber)}`);
+        setSale(res?.data || res);
       } catch (err) {
-        setError(err.response?.data?.message || 'Invoice not found or link has expired.');
+        setError(err?.message || err?.response?.data?.message || 'Invoice not found or link has expired.');
       } finally {
         setLoading(false);
       }

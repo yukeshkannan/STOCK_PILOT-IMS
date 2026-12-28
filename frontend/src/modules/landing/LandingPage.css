@@ -134,10 +134,13 @@
   font-weight: 700;
   color: #ffffff;
   background: #982A86;
+  border: none;
   border-radius: 8px;
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  font-family: inherit;
   box-shadow: 0 2px 8px rgba(152, 42, 134, 0.25);
   transition: all 0.18s ease;
 }
@@ -290,8 +293,11 @@
   font-weight: 700;
   color: #ffffff;
   background: #982A86;
+  border: none;
   border-radius: 10px;
   text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
   box-shadow: 0 4px 16px rgba(152, 42, 134, 0.3);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -1,4 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { clearDemoSession } from '../demo/demoConfig';
 
 const initialUser = localStorage.getItem('stockpilot_user')
   ? JSON.parse(localStorage.getItem('stockpilot_user'))
@@ -45,6 +46,7 @@ const authSlice = createSlice({
       localStorage.removeItem('stockpilot_user');
       localStorage.removeItem('stockpilot_token');
       localStorage.removeItem('stockpilot_refresh_token');
+      clearDemoSession();
     }
   }
 });

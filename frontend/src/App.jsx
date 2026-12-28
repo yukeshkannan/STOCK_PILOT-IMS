@@ -11,6 +11,7 @@ import SuperAdminLayout from './layouts/SuperAdminLayout';
 import DeveloperLayout from './layouts/DeveloperLayout';
 import MobileAppBanner from './components/MobileAppBanner';
 import Preloader from './components/Preloader';
+import { probeBackendHealth } from './demo/demoConfig';
 
 // Code-split pages for instant initial load
 const LoginPage = lazy(() => import('./modules/auth/LoginPage'));
@@ -50,6 +51,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', mode);
   }, [mode]);
+
+  useEffect(() => {
+    probeBackendHealth();
+  }, []);
 
   return (
     <BrowserRouter>

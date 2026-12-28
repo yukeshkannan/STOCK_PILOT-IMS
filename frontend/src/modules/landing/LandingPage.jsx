@@ -1,6 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { setCredentials } from '../../app/authSlice';
+import { enterDemoMode } from '../../demo/demoConfig';
+import { getDemoDb } from '../../demo/demoStorage';
 import {
   ArrowRight,
   CheckCircle2,
@@ -35,8 +38,16 @@ const DEMO_PRODUCTS = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const [billingPeriod, setBillingPeriod] = useState('monthly'); // 'monthly' | 'annual'
+
+  const handleOpenDemo = () => {
+    const db = getDemoDb();
+    const { user: demoUser, tokens, landingRoute } = enterDemoMode('ADMIN', db.settings);
+    dispatch(setCredentials({ user: demoUser, tokens }));
+    navigate(landingRoute);
+  };
 
   // Interactive Live POS Simulator state
   const [posCart, setPosCart] = useState([
@@ -242,10 +253,10 @@ export default function LandingPage() {
                   <LogIn size={15} />
                   <span>Sign In</span>
                 </Link>
-                <Link to="/register" className="btn-nav-primary">
-                  <span>Start Free Trial</span>
+                <button type="button" onClick={handleOpenDemo} className="btn-nav-primary">
+                  <span>Live Demo</span>
                   <ArrowRight size={15} />
-                </Link>
+                </button>
               </>
             )}
           </div>
@@ -274,14 +285,13 @@ export default function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link to="/register" className="btn-hero-primary">
-                  <span>Start 14-Day Free Trial</span>
+                <button type="button" onClick={handleOpenDemo} className="btn-hero-primary">
+                  <span>Explore Demo Workspace</span>
                   <ArrowRight size={17} />
+                </button>
+                <Link to="/register" className="btn-hero-secondary">
+                  <span>Start Free Trial</span>
                 </Link>
-                <a href="#demo-sandbox" className="btn-hero-secondary">
-                  <Scan size={17} />
-                  <span>Try Interactive POS Demo</span>
-                </a>
               </>
             )}
           </div>
