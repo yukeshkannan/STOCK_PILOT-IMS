@@ -25,13 +25,8 @@ export default function SandboxBanner() {
   if (!sandbox.active) return null;
 
   const isOffline = sandbox.reason === 'offline' || sandbox.reason === 'forced';
-  const dotColor = isOffline ? '#b45309' : '#982A86';
-  const detailText =
-    sandbox.reason === 'forced'
-      ? 'Sample data stored locally in this browser.'
-      : isOffline
-      ? 'Live server is offline. Running locally with sample data.'
-      : 'Sample data stored locally in this browser.';
+  const dotColor = '#982A86';
+  const detailText = 'Sample data stored locally in this browser. Changes reset anytime.';
 
   const handleReset = () => {
     resetDemoDb();
@@ -88,7 +83,7 @@ export default function SandboxBanner() {
           }}
         />
         <span style={{ lineHeight: 1.35 }}>
-          <strong style={{ color: '#0f172a', fontWeight: 600 }}>Sandbox</strong>
+          <strong style={{ color: '#0f172a', fontWeight: 600 }}>Demo Workspace</strong>
           <span style={{ margin: '0 0.35rem', color: '#cbd5e1' }}>/</span>
           <span>{detailText}</span>
         </span>

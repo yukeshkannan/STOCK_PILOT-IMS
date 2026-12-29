@@ -73,33 +73,36 @@ export default function LoginPage() {
     }
   };
 
+  const isDemoMode = sandbox.reason === 'offline' || sandbox.reason === 'forced' || sandbox.reason === 'manual';
+
   return (
     <div className="card" style={{ padding: '2rem' }}>
       <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--text-primary)' }}>
         Welcome back
       </h2>
-      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: sandbox.reason === 'offline' || sandbox.reason === 'forced' ? '0.85rem' : '1.5rem' }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: isDemoMode ? '0.95rem' : '1.5rem' }}>
         Sign in to your StockPilot business account
       </p>
 
-      {(sandbox.reason === 'offline' || sandbox.reason === 'forced') && (
+      {isDemoMode && (
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: 'var(--primary-light, #fdf2fb)',
+            border: '1px solid var(--primary-border, #f3c7ec)',
             borderRadius: 'var(--radius-md)',
-            padding: '0.65rem 0.85rem',
-            color: '#475569',
-            fontSize: '0.8rem',
-            lineHeight: 1.45,
-            marginBottom: '1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem'
+            padding: '0.75rem 0.9rem',
+            marginBottom: '1.25rem'
           }}
         >
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#b45309', flexShrink: 0 }} />
-          <span>Live server is offline. Open the demo workspace below or sign in to explore sample data locally.</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.25rem' }}>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary, #982A86)', flexShrink: 0 }} />
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}>
+              Explore the demo workspace
+            </span>
+          </div>
+          <p style={{ margin: 0, fontSize: '0.78rem', lineHeight: 1.48, color: 'var(--text-secondary, #475569)' }}>
+            No sign-up needed. Open the demo with sample inventory, POS and business data, or choose a role below to see how access changes.
+          </p>
         </div>
       )}
 
@@ -242,9 +245,6 @@ export default function LoginPage() {
           borderTop: '1px solid var(--border-color, #e2e8f0)'
         }}
       >
-        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748b', textAlign: 'center', marginBottom: '0.65rem' }}>
-          Preview without an account
-        </div>
         <button
           type="button"
           onClick={() => handleEnterDemo('ADMIN')}
@@ -257,43 +257,50 @@ export default function LoginPage() {
             fontWeight: 600
           }}
         >
-          Open Demo Workspace
+          {isDemoMode ? 'Open Demo Workspace' : 'Live demo workspace'}
         </button>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '0.6rem',
-            marginTop: '0.65rem',
-            fontSize: '0.76rem',
-            color: '#64748b'
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => handleEnterDemo('ADMIN')}
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
-          >
-            Admin
-          </button>
-          <span style={{ color: '#cbd5e1' }}>·</span>
-          <button
-            type="button"
-            onClick={() => handleEnterDemo('MANAGER')}
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
-          >
-            Branch Manager
-          </button>
-          <span style={{ color: '#cbd5e1' }}>·</span>
-          <button
-            type="button"
-            onClick={() => handleEnterDemo('STAFF')}
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
-          >
-            POS Cashier
-          </button>
-        </div>
+
+        {isDemoMode && (
+          <div style={{ marginTop: '0.85rem', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.4rem' }}>
+              Try a role
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: '0.6rem',
+                fontSize: '0.78rem',
+                color: '#64748b'
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => handleEnterDemo('ADMIN')}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+              >
+                Admin
+              </button>
+              <span style={{ color: '#cbd5e1' }}>·</span>
+              <button
+                type="button"
+                onClick={() => handleEnterDemo('MANAGER')}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+              >
+                Branch Manager
+              </button>
+              <span style={{ color: '#cbd5e1' }}>·</span>
+              <button
+                type="button"
+                onClick={() => handleEnterDemo('STAFF')}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#475569', fontWeight: 600, fontFamily: 'inherit' }}
+              >
+                POS Cashier
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
